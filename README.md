@@ -4,6 +4,8 @@ An open-source replacement for `AddItemMenuSE.dll`, the SKSE plugin of towawot's
 
 **Status: beta (1.0.0-beta-release).** All 14 functions the mod's scripts call are in place, and one DLL passes the comparison runs on Skyrim SE 1.5.97 and AE 1.6.1170 and 1.7.104. GOG builds and VR should work through the same mechanism but are untested; reports are welcome in the issues.
 
+**Download:** [Nexus Mods](https://www.nexusmods.com/skyrimspecialedition/mods/199048) or the [GitHub releases](https://github.com/vieiramatheus/open-additemmenu-ng/releases).
+
 ## How it will work
 
 You keep the original AddItemMenu 1.14 installed, with its plugin, scripts, translations and settings file, and install this mod after it. It replaces only `SKSE/Plugins/AddItemMenuSE.dll`, and reads the same `AddItemMenuSE.ini` settings, so your existing setup keeps working. The original mod's files are not included here and are never redistributed.

@@ -22,8 +22,13 @@ REQUIREMENTS
 
 INSTALLING
 Install with a mod manager (the archive has a FOMOD installer) and let this mod
-overwrite AddItemMenu, so its AddItemMenuSE.dll replaces the original's. The
-installer offers the debug symbols as an option, for readable crash logs.
+overwrite AddItemMenu, so its AddItemMenuSE.dll replaces the original's.
+- Vortex reports a file conflict with AddItemMenu: click the red lightning
+  icon, set this mod to load after AddItemMenu, then Deploy.
+- Mod Organizer 2: place this mod below AddItemMenu in the left pane.
+If the original DLL still loads, skse64.log (Documents\My Games\Skyrim Special
+Edition\SKSE) won't show "AddItemMenuSE 01000000 ... loaded correctly".
+The installer offers the debug symbols as an option, for readable crash logs.
 By hand: copy SKSE\Plugins\AddItemMenuSE.dll into Data\SKSE\Plugins and replace
 the existing file.
 

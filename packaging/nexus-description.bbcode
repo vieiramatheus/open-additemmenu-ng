@@ -1,14 +1,15 @@
 [size=5][b]Open AddItemMenu NG - (Open DLL for SE, AE and VR)[/b][/size]
 
-A new, open-source [b]AddItemMenuSE.dll[/b] for towawot's [url=https://www.nexusmods.com/skyrimspecialedition/mods/17563]AddItemMenu - Ultimate Mod Explorer[/url] 1.14, so the original mod works again on current Skyrim: [b]SE 1.5.97, AE 1.6 and 1.7[/b], and, somewhat hopefully in [b]VR[/b].
+A new, open-source [b]AddItemMenuSE.dll[/b] for towawot's [url=https://www.nexusmods.com/skyrimspecialedition/mods/17563]AddItemMenu - Ultimate Mod Explorer[/url] 1.14, so the original mod works again on current Skyrim: [b]SE 1.5.97, AE 1.6 and 1.7[/b], and (hopefully) in [b]VR[/b].
 
-[b]You still need the original mod.[/b] This replaces only its DLL. AddItemMenu's plugin, scripts, translations and settings file stay as they are, and this download contains none of them.
-
-[i]This is a separate project, not AddItemMenu NG by DarkMatterValkyrie ([b]The first hero to undertake this endeavor[/b]), and it shares no code with it or with the original DLL and not even decompiled any DLL whatsoever.[/i]
-
+[b]You still need the original mod.[/b] This replaces only its DLL. AddItemMenu's plugin, scripts, translations and settings file stay as they are, and this mod contains none of them, so you need the original.
 [line]
 [size=4][b]Why[/b][/size]
-The original AddItemMenuSE.dll was built for one game version (1.5.97) and doesn't load on the Anniversary Edition. This DLL was written from scratch, from what the original mod's own scripts, settings and translation files show. It is built on CommonLibSSE-NG and the Address Library, so [b]one DLL serves every version[/b] instead of one build per game update.
+The original AddItemMenuSE.dll was built for one game version (1.5.97) and doesn't load on the Anniversary Edition.
+[i]
+One time one user which name is DarkMatterValkyrie ([b]The first hero to undertake this endeavor[/b]) did a conversion and posted on NexusMods, but his mod is not available anymore.
+[/i]
+This DLL was written from scratch, from what the original mod's own scripts, settings and translation files show. It is built on CommonLibSSE-NG and the Address Library, so [b]one DLL serves every version[/b] instead of one build per game update.
 
 [line]
 [size=4][b]Requirements[/b][/size]
@@ -22,7 +23,12 @@ The original AddItemMenuSE.dll was built for one game version (1.5.97) and doesn
 
 [line]
 [size=4][b]Installation[/b][/size]
-Install with your mod manager (FOMOD installer) and [b]let this mod overwrite AddItemMenu[/b], so its AddItemMenuSE.dll replaces the original's. The installer offers [b]debug symbols[/b] as an option: they make crash logs name this DLL's functions, which helps a lot when reporting a crash.
+Install with your mod manager (FOMOD installer) and [b]let this mod overwrite AddItemMenu[/b], so its AddItemMenuSE.dll replaces the original's:
+[list]
+[*][b]Vortex:[/b] it reports a file conflict with AddItemMenu. Click the red lightning icon, set this mod to [b]load after[/b] AddItemMenu, then Deploy.[/*]
+[*][b]Mod Organizer 2:[/b] place this mod [b]below[/b] AddItemMenu in the left pane.[/*]
+[/list]
+The installer offers [b]debug symbols[/b] as an option: they make crash logs name this DLL's functions, which helps a lot when reporting a crash.
 
 [line]
 [size=4][b]Game versions[/b][/size]
@@ -47,6 +53,9 @@ It reads your AddItemMenuSE.ini and never changes it.
 
 [line]
 [size=4][b]FAQ[/b][/size]
+[b]It doesn't work: the menu stays empty or the power does nothing.[/b]
+Most likely the original DLL is still the one loading, because the file conflict was never resolved (see Installation). Open [i]Documents\My Games\Skyrim Special Edition\SKSE\skse64.log[/i]: this mod's DLL shows as [i]AddItemMenuSE 01000000[/i], followed by "loaded correctly".
+
 [b]Do I need to delete AddItemMenu's translation files on AE?[/b]
 No. They load fine on 1.6.1170 and 1.7.104.
 
@@ -78,6 +87,10 @@ The source is on [url=https://github.com/vieiramatheus/open-additemmenu-ng]GitHu
 [*]The [b]SkyUI[/b] team[/*]
 [/list]
 
-[size=4][b]Permissions:[/b][/size]
-
+[size=4][b]Permissions:
+[/b][/size]
 [i]"What is better, to receive permissions and the original source code from towawot's or to overcome this problem through great effort? (using reverse engineering techniques and a 20$ claude code subscription)"[/i]
+
+I messaged towawot and waited, he never responded me, well I guess If someone complains or the original mod author returns from the ashes and somehow decides that now he is going to provide support for the new Skyrim versions I will pass the baton, in the meanwhile [i]alors on dance...
+
+This is a separate project, not AddItemMenu NG by DarkMatterValkyrie, and it shares no code with it or with the original DLL and not even decompiled any DLL whatsoever. [/i]
