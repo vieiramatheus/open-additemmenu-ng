@@ -16,6 +16,10 @@ REQUIREMENTS
 - SKSE for your game version, and the Address Library for SKSE Plugins
   (VR: SKSEVR and the VR Address Library for SKSEVR).
 - UIExtensions, which AddItemMenu itself requires.
+- VR only, to type in the search and quantity boxes: VR Keyboard (Nexus mod
+  64319), plus a patch that connects it to UIExtensions' text box, such as
+  "UIExtensions UITextEntryMenu with VR support" by mrowrpurr (GitHub).
+  Browsing the menu and taking items work without them.
 - SkyUI is recommended: the key that copies an item's name in the container
   (F1 by default) only works with SkyUI, as with the original.
 
@@ -38,7 +42,8 @@ Tested in game:           1.5.97, 1.6.1170 and 1.7.104 (Steam).
 Should work, untested:    GOG 1.6.1179, and other AE versions the Address Library
                           covers.
 Experimental, untested:   VR 1.4.15. AddItemMenu's menus come from UIExtensions,
-                          whose behavior in VR is unknown.
+                          whose behavior in VR is unknown. Typing in its text
+                          box needs VR Keyboard (see REQUIREMENTS).
 Reports for the untested versions are very welcome (see below).
 
 
