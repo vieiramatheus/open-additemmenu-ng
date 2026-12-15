@@ -100,6 +100,19 @@ class CheckAddressIdsTest(unittest.TestCase):
         self.assertEqual((database.version, database.runtime()), ("1.5.97.0", "SE"))
         self.assertEqual(database.offsets, {100: 0x1000, 101: 0x1008, 102: 0x2000})
 
+    def test_reads_the_vr_csv(self):
+        path = self.tmp / "version-1-4-15-0.csv"
+        path.write_text("id,offset\n2,0.0.6.2\n100,0x10A0\n101,10B0\n", encoding="utf-8")
+        database = cai.read_database(path)
+        self.assertEqual((database.version, database.runtime()), ("1.4.15.0", "VR"))
+        self.assertEqual(database.offsets, {100: 0x10A0, 101: 0x10B0})
+
+    def test_csv_with_wrong_count_is_refused(self):
+        path = self.tmp / "version-1-4-15-0.csv"
+        path.write_text("id,offset\n3,0.0.6.2\n100,10A0\n", encoding="utf-8")
+        with self.assertRaises(cai.InputError):
+            cai.read_database(path)
+
     # The command line
 
     def test_main_exit_codes(self):

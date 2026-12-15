@@ -21,10 +21,10 @@ recorded it resolved. The kinds:
 Fixed offsets don't go through the Address Library, so they can't be checked from its files;
 they're counted as "fixed" in the report.
 
-A DATABASE is an Address Library file: version-*.bin (SE, formats 1 and 2) or versionlib-*.bin
-(AE, format 2). Its runtime, and so which of a reference's IDs it is checked for, comes from its
-game version by the library's own rule (REL::Module): minor version 4 is VR, 5 is SE, 6 and later
-AE.
+A DATABASE is an Address Library file: version-*.bin (SE, formats 1 and 2), versionlib-*.bin (AE,
+format 2) or a VR Address Library's version-*.csv. Its runtime, and so which of a reference's IDs
+it is checked for, comes from its game version by the library's own rule (REL::Module): minor
+version 4 is VR, 5 is SE, 6 and later AE.
 
 Exit code 0 when every ID is found, 1 otherwise, 2 when an input can't be read.
 """
@@ -32,6 +32,7 @@ Exit code 0 when every ID is found, 1 otherwise, 2 when an input can't be read.
 from __future__ import annotations
 
 import argparse
+import csv
 import struct
 import sys
 from dataclasses import dataclass
@@ -205,6 +206,37 @@ def read_bin(path: Path) -> Database:
     return Database(path, ".".join(str(part) for part in version), offsets)
 
 
+def read_csv(path: Path) -> Database:
+    """The VR Address Library (Nexus mod 58101) is a CSV file: the column names, a row with the
+    entry count and the library's own version, then one row per SE ID with its VR offset in
+    hexadecimal. That's the layout of 0.317.0's version-1-4-15-0.csv, and the one CommonLibSSE-NG
+    reads (IDDB::load_csv). The game version comes from the file name."""
+    stem = path.stem  # version-1-4-15-0
+    parts = stem.split("-")[1:]
+    if len(parts) != 4 or not all(part.isdigit() for part in parts):
+        raise InputError(f"{path}: expected a name like version-1-4-15-0.csv")
+    offsets, count = {}, None
+    with path.open(newline="", encoding="utf-8") as file:
+        for row in csv.reader(file):
+            if len(row) < 2 or not row[0].strip().isdigit():
+                continue  # column names
+            if count is None:
+                count = int(row[0])
+                continue
+            offsets[int(row[0])] = int(row[1].strip(), 16)
+    if count is None or len(offsets) != count:
+        # Refused as the library refuses it (IDDB::load_csv): rows that don't match the stated count
+        # mean a bad download.
+        raise InputError(f"{path}: expected {count} entries, found {len(offsets)}")
+    return Database(path, ".".join(parts), offsets)
+
+
+def read_database(path: Path) -> Database:
+    if path.suffix.lower() == ".csv":
+        return read_csv(path)
+    return read_bin(path)
+
+
 # ---------------------------------------------------------------------------------------
 # The check
 
@@ -255,7 +287,7 @@ def main(argv=None) -> int:
 
     try:
         trace = read_trace(args.trace)
-        databases = [read_bin(path) for path in args.databases]
+        databases = [read_database(path) for path in args.databases]
     except (InputError, OSError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
