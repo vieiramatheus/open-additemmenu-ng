@@ -81,6 +81,10 @@ aim_plugin_settings(AddItemMenuSE)
 # Clipboard.cpp includes <Windows.h>, which must not meet the CommonLibSSE-NG headers.
 set_source_files_properties(src/game/Clipboard.cpp PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
 target_link_libraries(AddItemMenuSE PRIVATE aim_core user32)
+# The address recorder exists only in the diagnostic build; the released DLL has no trace code.
+if(AIM_TRACE_ADDRESS_IDS)
+	target_sources(AddItemMenuSE PRIVATE src/game/AddressTrace.cpp)
+endif()
 # The version shown in the DLL's file properties and in crash logs.
 configure_file(cmake/Version.rc.in "${CMAKE_CURRENT_BINARY_DIR}/AddItemMenuSE.rc" @ONLY)
 target_sources(AddItemMenuSE PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/AddItemMenuSE.rc")
