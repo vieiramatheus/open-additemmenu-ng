@@ -73,7 +73,7 @@ class CheckAddressIdsTest(unittest.TestCase):
         ae = cai.check(trace, cai.Database(Path("ae.bin"), "1.6.1179.0", {200: 0x500, 202: 0x700}))
         self.assertEqual((ae.found, ae.fixed, [r.ae for r in ae.missing]), (2, 0, [201]))
         self.assertFalse(ae.ok)
-        self.assertIn("MISSING RelocationID se=101 ae=201 vr=101", cai.report(ae))
+        self.assertIn("MISSING RelocationID se=101 ae=201 vr=101", cai.report(ae, trace))
 
         vr = cai.check(trace, cai.Database(Path("vr.csv"), "1.4.15.0", {100: 0x10A0, 101: 0x10B0}))
         self.assertEqual((vr.found, vr.fixed, vr.missing), (2, 1, []))
@@ -121,6 +121,17 @@ class CheckAddressIdsTest(unittest.TestCase):
         path.write_text("id,offset\n3,0.0.6.2\n100,10A0\n", encoding="utf-8")
         with self.assertRaises(cai.InputError):
             cai.read_database(path)
+
+    def test_offsets_are_compared_on_the_recorded_version(self):
+        trace = cai.read_trace(self.trace_path)
+        self.assertTrue(cai.check(trace, cai.read_bin(self.se_file())).ok)
+
+        self.trace_path.write_text(TRACE.replace("offset=0x1008", "offset=0x1010"), encoding="utf-8")
+        trace = cai.read_trace(self.trace_path)
+        result = cai.check(trace, cai.read_bin(self.se_file()))
+        self.assertEqual([(r.se, recorded, found) for r, recorded, found in result.mismatched], [(101, 0x1010, 0x1008)])
+        self.assertFalse(result.ok)
+        self.assertIn("1 offsets differ", cai.report(result, trace))
 
     # The command line
 

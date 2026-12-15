@@ -26,7 +26,11 @@ format 2 or 5) or a VR Address Library's version-*.csv. Its runtime, and so whic
 IDs it is checked for, comes from its game version by the library's own rule (REL::Module): minor
 version 4 is VR, 5 is SE, 6 and later AE.
 
-Exit code 0 when every ID is found, 1 otherwise, 2 when an input can't be read.
+As a check on this script's own reading of the files: when a database is for the same game
+version that recorded the trace, every offset must equal the one the game resolved.
+
+Exit code 0 when every ID is found (and every recorded offset matches), 1 otherwise, 2 when an
+input can't be read.
 """
 
 from __future__ import annotations
@@ -257,15 +261,19 @@ class Result:
     found: int
     fixed: int
     missing: list  # References
+    mismatched: list  # (Reference, recorded offset, file's offset)
 
     @property
     def ok(self) -> bool:
-        return not self.missing
+        return not self.missing and not self.mismatched
 
 
 def check(trace: Trace, database: Database) -> Result:
     runtime = database.runtime()
-    result = Result(database, runtime, 0, 0, [])
+    result = Result(database, runtime, 0, 0, [], [])
+    # On a version that recorded the trace, the game's own offsets show whether this script read
+    # the file right: a decoding mistake comes out as a difference.
+    recorded = trace.resolved.get(database.version, {})
     # Sorted, so the report lists the references in the same order every time.
     for reference in sorted(trace.references, key=lambda r: (r.kind, r.se, r.ae, r.vr)):
         id_ = reference.lookup(runtime)
@@ -275,16 +283,24 @@ def check(trace: Trace, database: Database) -> Result:
             result.missing.append(reference)
         else:
             result.found += 1
+            if reference in recorded and recorded[reference] != database.offsets[id_]:
+                result.mismatched.append((reference, recorded[reference], database.offsets[id_]))
     return result
 
 
-def report(result: Result) -> str:
+def report(result: Result, trace: Trace) -> str:
     database = result.database
     lines = [f"{database.path.name}: Skyrim {database.version} ({result.runtime}), {len(database.offsets)} IDs in the file"]
     lines.append(f"  found {result.found} of {result.found + len(result.missing)} IDs the DLL uses"
                  + (f"; {result.fixed} fixed offsets not checkable" if result.fixed else ""))
+    if database.version in trace.resolved:
+        lines.append(f"  the trace was recorded on this version: "
+                     + ("every offset matches" if not result.mismatched else f"{len(result.mismatched)} offsets differ"))
     for reference in result.missing:
         lines.append(f"  MISSING {KINDS[reference.kind]} se={reference.se} ae={reference.ae} vr={reference.vr}")
+    for reference, recorded, found in result.mismatched:
+        lines.append(f"  OFFSET DIFFERS {KINDS[reference.kind]} se={reference.se} ae={reference.ae}: "
+                     f"the game resolved {recorded:#x}, the file says {found:#x}")
     return "\n".join(lines)
 
 
@@ -308,7 +324,7 @@ def main(argv=None) -> int:
     ok = True
     for database in databases:
         result = check(trace, database)
-        print(report(result))
+        print(report(result, trace))
         ok &= result.ok
     return 0 if ok else 1
 
