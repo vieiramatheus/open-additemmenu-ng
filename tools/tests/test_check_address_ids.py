@@ -51,6 +51,25 @@ class CheckAddressIdsTest(unittest.TestCase):
         with self.assertRaises(cai.InputError):
             cai.read_trace(self.trace_path)
 
+    # The check
+
+    def test_runtime_follows_the_minor_version(self):
+        # The library's rule (REL::Module): 4 is VR, 5 is SE, 6 and later AE; 1.7 is AE too.
+        runtimes = {version: cai.Database(Path("x"), version, {}).runtime()
+                    for version in ("1.4.15.0", "1.5.97.0", "1.6.1179.0", "1.7.104.0")}
+        self.assertEqual(runtimes, {"1.4.15.0": "VR", "1.5.97.0": "SE", "1.6.1179.0": "AE", "1.7.104.0": "AE"})
+
+    def test_check_looks_up_the_ids_of_the_file_s_runtime(self):
+        trace = cai.read_trace(self.trace_path)
+        ae = cai.check(trace, cai.Database(Path("ae.bin"), "1.6.1179.0", {200: 0x500, 202: 0x700}))
+        self.assertEqual((ae.found, ae.fixed, [r.ae for r in ae.missing]), (2, 0, [201]))
+        self.assertFalse(ae.ok)
+        self.assertIn("MISSING RelocationID se=101 ae=201 vr=101", cai.report(ae))
+
+        vr = cai.check(trace, cai.Database(Path("vr.csv"), "1.4.15.0", {100: 0x10A0, 101: 0x10B0}))
+        self.assertEqual((vr.found, vr.fixed, vr.missing), (2, 1, []))
+        self.assertTrue(vr.ok)
+
     # The command line
 
     def test_main_exit_codes(self):

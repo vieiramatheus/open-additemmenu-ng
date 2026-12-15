@@ -17,7 +17,8 @@ recorded it resolved. The kinds:
   R  REL::RelocationID: an ID per runtime (VR's is SE's unless the library names another)
   V  REL::VariantID: SE and AE IDs, and a fixed offset for VR
   O  REL::VariantOffset: fixed offsets for every runtime
-Fixed offsets don't go through the Address Library, so they can't be checked from its files.
+Fixed offsets don't go through the Address Library, so they can't be checked from its files;
+they're counted as "fixed" in the report.
 
 Exit code 0 when the trace can be read, 2 when it can't.
 """
@@ -93,6 +94,67 @@ def read_trace(path: Path) -> Trace:
     if not trace.references:
         raise InputError(f"{path}: no references recorded")
     return trace
+
+
+# ---------------------------------------------------------------------------------------
+# Address Library files
+
+
+@dataclass
+class Database:
+    path: Path
+    version: str  # "1.6.1179.0"
+    offsets: dict  # ID -> offset
+
+    def runtime(self) -> str:
+        # The library's own rule (REL::Module::load_version): Skyrim VR's executable is 1.4.15, SE
+        # releases are 1.5.x, and every AE release is 1.6 or later.
+        minor = int(self.version.split(".")[1])
+        if minor == 4:
+            return "VR"
+        return "AE" if minor >= 6 else "SE"
+
+
+# ---------------------------------------------------------------------------------------
+# The check
+
+
+@dataclass
+class Result:
+    database: Database
+    runtime: str
+    found: int
+    fixed: int
+    missing: list  # References
+
+    @property
+    def ok(self) -> bool:
+        return not self.missing
+
+
+def check(trace: Trace, database: Database) -> Result:
+    runtime = database.runtime()
+    result = Result(database, runtime, 0, 0, [])
+    # Sorted, so the report lists the references in the same order every time.
+    for reference in sorted(trace.references, key=lambda r: (r.kind, r.se, r.ae, r.vr)):
+        id_ = reference.lookup(runtime)
+        if id_ is None:
+            result.fixed += 1
+        elif id_ not in database.offsets:
+            result.missing.append(reference)
+        else:
+            result.found += 1
+    return result
+
+
+def report(result: Result) -> str:
+    database = result.database
+    lines = [f"{database.path.name}: Skyrim {database.version} ({result.runtime}), {len(database.offsets)} IDs in the file"]
+    lines.append(f"  found {result.found} of {result.found + len(result.missing)} IDs the DLL uses"
+                 + (f"; {result.fixed} fixed offsets not checkable" if result.fixed else ""))
+    for reference in result.missing:
+        lines.append(f"  MISSING {KINDS[reference.kind]} se={reference.se} ae={reference.ae} vr={reference.vr}")
+    return "\n".join(lines)
 
 
 def main(argv=None) -> int:
