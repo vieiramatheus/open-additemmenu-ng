@@ -2,7 +2,7 @@
 
 An open-source replacement for `AddItemMenuSE.dll`, the SKSE plugin of towawot's **AddItemMenu - Ultimate Mod Explorer 1.14**, so that the original mod works again on current Skyrim: Special Edition 1.5.97 and Anniversary Edition 1.6 and 1.7. VR support may follow.
 
-**Status: beta (1.0.0-beta-release).** All 14 functions the mod's scripts call are in place, and one DLL passes the comparison runs on Skyrim SE 1.5.97 and AE 1.6.1170 and 1.7.104. GOG builds and VR should work through the same mechanism but are untested; reports are welcome in the issues.
+**Status: beta (1.0.0-beta-release).** All 14 functions the mod's scripts call are in place, and one DLL passes the comparison runs on Skyrim SE 1.5.97 and AE 1.6.1170 and 1.7.104. GOG builds and VR should work through the same mechanism, and every game address the DLL uses is in their Address Library files (GOG 1.6.1179, and VR Address Library 0.317.0), but neither has been tested in the game; reports are welcome in the issues.
 
 **Download:** [Nexus Mods](https://www.nexusmods.com/skyrimspecialedition/mods/199048) or the [GitHub releases](https://github.com/vieiramatheus/open-additemmenu-ng/releases).
 
@@ -81,6 +81,14 @@ python -B tools/diff_probe.py <original run> <this DLL's run>
 ```
 
 It accepts the differences in `tests/known-differences.md` and reports anything else. The original DLL only runs on 1.5.97, so runs on other game versions are compared with 1.5.97 results. There the game's own data may differ, and `--data-changes <file>` names the items a newer version's masters changed.
+
+Game versions without a copy to test on, such as GOG 1.6.1179 and VR, can still be checked for the game addresses the DLL uses, since an Address Library ID missing from a version's file stops the DLL with an error there. Configured with `-DAIM_TRACE_ADDRESS_IDS=ON`, the build makes a diagnostic DLL, not for release, that writes every address it resolves to `AddItemMenuSE-addresses.txt` beside its log. Run the probe with it, every variant, on a game version you have, then look the addresses up in the other versions' Address Library files:
+
+```
+python -B tools/check_address_ids.py <AddItemMenuSE-addresses.txt> <Address Library files...>
+```
+
+It reads the SE and AE `.bin` files and the VR Address Library's `.csv`, and reports every ID a file lacks. Given the file of the version that recorded the trace, it also checks its own reading against the offsets the game resolved.
 
 The tests of these Python tools run without the game:
 
