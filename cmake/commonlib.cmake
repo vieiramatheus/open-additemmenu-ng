@@ -61,12 +61,28 @@ set(BUILD_TESTS OFF)
 set(COMMONLIB_ENABLE_IPO OFF)
 set(SKSE_SUPPORT_PATCH_SAFETY OFF)
 
+# The folder the library is added from, in one variable so a build option can swap in a patched
+# copy.
+set(_commonlib_dir "${commonlibsse_SOURCE_DIR}")
+
+# A diagnostic build for checking game versions nobody here can run; see the file it includes.
+# It needs all three runtimes on, as above: built for one runtime, the library keeps only that
+# runtime's ID (REL/ID.h), so the trace couldn't list the others. And it needs the library built
+# from source: a prebuilt library brings its own headers, so the patched copy would go unused.
+option(AIM_TRACE_ADDRESS_IDS "Diagnostic build: log every game address the DLL resolves" OFF)
+if(AIM_TRACE_ADDRESS_IDS)
+	if(AIM_COMMONLIB_PREBUILT)
+		message(FATAL_ERROR "AIM_TRACE_ADDRESS_IDS needs the library built from source (AIM_COMMONLIB_PREBUILT=OFF)")
+	endif()
+	include(cmake/trace_address_ids.cmake)
+endif()
+
 # The sources may be shared between build folders (FETCHCONTENT_BASE_DIR); the compiled library
 # goes into this build folder.
-add_subdirectory("${commonlibsse_SOURCE_DIR}" "${CMAKE_BINARY_DIR}/commonlibsse")
+add_subdirectory("${_commonlib_dir}" "${CMAKE_BINARY_DIR}/commonlibsse")
 
 # add_commonlibsse_plugin(), which writes the plugin's SKSE declaration. The library includes it
 # itself only when it links the prebuilt library.
 if(NOT COMMAND add_commonlibsse_plugin)
-	include("${commonlibsse_SOURCE_DIR}/cmake/CommonLibSSE.cmake")
+	include("${_commonlib_dir}/cmake/CommonLibSSE.cmake")
 endif()
