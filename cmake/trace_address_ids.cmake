@@ -36,6 +36,37 @@ if(NOT EXISTS "${_traced_stamp}")
 		file(WRITE "${_traced_dir}/${FILE}" "${_text}")
 	endfunction()
 
+	# The hook: kind ('I' ID, 'R' RelocationID, 'V' VariantID, 'O' VariantOffset), the three
+	# runtimes' values (IDs, or the VR offset for 'V', or offsets for 'O'), and the offset this
+	# game resolved. Declared in both headers, which don't include each other.
+	#
+	# A pointer the DLL fills in, rather than a function of ours the library calls: AIMProbe is
+	# built from the same headers without the recorder, so for it the pointer stays empty. Each
+	# FROM text below is copied from the library's headers at AIM_COMMONLIB_TAG.
+	set(_hook [=[namespace REL
+{
+#ifndef AIM_TRACE_HOOK_DECLARED
+#	define AIM_TRACE_HOOK_DECLARED
+	// Added by open-additemmenu-ng's AIM_TRACE_ADDRESS_IDS build.
+	inline void (*aim_trace_id)(char, std::uint64_t, std::uint64_t, std::uint64_t, std::size_t) noexcept = nullptr;
+#endif
+]=])
+	set(_namespace "namespace REL\n{\n")
+
+	# ID and RelocationID: address() goes through offset(), so the call there covers both.
+	_aim_patch(include/REL/ID.h "${_namespace}" "${_hook}")
+	_aim_patch(include/REL/ID.h
+		"[[nodiscard]] std::size_t offset() const { return IDDB::get().id2offset(_id); }"
+		"[[nodiscard]] std::size_t offset() const\n\t\t{\n\t\t\tconst auto o = IDDB::get().id2offset(_id);\n\t\t\tif (aim_trace_id) aim_trace_id('I', _id, _id, _id, o);\n\t\t\treturn o;\n\t\t}")
+	_aim_patch(include/REL/ID.h
+		"auto thisID = id();\n\t\t\treturn thisID ? IDDB::get().id2offset(thisID) : 0;"
+		"auto thisID = id();\n\t\t\tconst std::size_t o = thisID ? IDDB::get().id2offset(thisID) : 0;\n\t\t\tif (aim_trace_id) aim_trace_id('R', _seID, _aeID, _vrID, o);\n\t\t\treturn o;")
+	# VariantID's offset() returns from inside a switch, once per runtime. Renamed untraced_offset()
+	# and wrapped, it needs one patch instead of one per return.
+	_aim_patch(include/REL/ID.h
+		"[[nodiscard]] std::size_t offset() const\n\t\t{\n\t\t\tswitch (Module::GetRuntime()) {"
+		"[[nodiscard]] std::size_t offset() const\n\t\t{\n\t\t\tconst auto o = untraced_offset();\n\t\t\tif (aim_trace_id) aim_trace_id('V', _seID, _aeID, _vrOffset, o);\n\t\t\treturn o;\n\t\t}\n\n\t\t[[nodiscard]] std::size_t untraced_offset() const\n\t\t{\n\t\t\tswitch (Module::GetRuntime()) {")
+
 	file(WRITE "${_traced_stamp}" "")
 endif()
 
