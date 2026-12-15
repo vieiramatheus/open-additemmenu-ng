@@ -7,7 +7,8 @@ for SE (1.5.x, and VR, which uses SE's IDs) and another for AE (1.6 and 1.7), an
 ships a file mapping IDs to that version's offsets. A version whose file lacks one of our IDs makes
 the DLL stop with an error; a version whose file has them all at least finds every address.
 
-  check_address_ids.py TRACE
+  check_address_ids.py TRACE DATABASE...
+  check_address_ids.py AddItemMenuSE-addresses.txt versionlib-1-6-1179-0.bin version-1-4-15-0.csv
 
 TRACE is the file the AIM_TRACE_ADDRESS_IDS diagnostic build writes during probe runs
 (AddItemMenuSE-addresses.txt, next to AddItemMenuSE.log; see cmake/trace_address_ids.cmake).
@@ -20,12 +21,18 @@ recorded it resolved. The kinds:
 Fixed offsets don't go through the Address Library, so they can't be checked from its files;
 they're counted as "fixed" in the report.
 
-Exit code 0 when the trace can be read, 2 when it can't.
+A DATABASE is an Address Library file: version-*.bin (SE, formats 1 and 2) or versionlib-*.bin
+(AE, format 2). Its runtime, and so which of a reference's IDs it is checked for, comes from its
+game version by the library's own rule (REL::Module): minor version 4 is VR, 5 is SE, 6 and later
+AE.
+
+Exit code 0 when every ID is found, 1 otherwise, 2 when an input can't be read.
 """
 
 from __future__ import annotations
 
 import argparse
+import struct
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -115,6 +122,89 @@ class Database:
         return "AE" if minor >= 6 else "SE"
 
 
+class _Reader:
+    """Reads little-endian values one after another, and refuses a file that ends early."""
+
+    def __init__(self, data: bytes, path: Path):
+        self.data, self.at, self.path = data, 0, path
+
+    def values(self, fmt: str) -> tuple:
+        size = struct.calcsize(fmt)
+        if self.at + size > len(self.data):
+            raise InputError(f"{self.path}: ends early")
+        values = struct.unpack_from(fmt, self.data, self.at)
+        self.at += size
+        return values
+
+    def value(self, fmt: str) -> int:
+        return self.values(fmt)[0]
+
+
+def _step(reader: _Reader, mode: int, previous: int) -> int:
+    """One value of a format 1 or 2 entry. MODE 0: whole, in 8 bytes; 1: the previous value plus
+    one; 2 and 3: plus and minus a 1-byte step; 4 and 5: plus and minus a 2-byte step; 6: whole, in
+    2 bytes; 7: whole, in 4 bytes."""
+    if mode == 0:
+        return reader.value("<Q")
+    if mode == 1:
+        return previous + 1
+    if mode == 2:
+        return previous + reader.value("<B")
+    if mode == 3:
+        return previous - reader.value("<B")
+    if mode == 4:
+        return previous + reader.value("<H")
+    if mode == 5:
+        return previous - reader.value("<H")
+    if mode == 6:
+        return reader.value("<H")
+    return reader.value("<I")  # 7
+
+
+def _unpack_v2(reader: _Reader, count: int, pointer_size: int) -> dict:
+    """Formats 1 and 2: COUNT entries, each a type byte, then the ID and the offset.
+
+    Consecutive entries usually have close IDs and offsets, so each value is stored as briefly as
+    it allows: whole, or as a small step from the previous entry's value (the modes are in _step).
+    The type byte's low four bits give the ID's mode, its high four bits the offset's. When the
+    high half's top bit (8) is set, the offset is counted in pointers (POINTER_SIZE bytes) rather
+    than bytes, and steps from the previous offset counted in pointers too.
+
+    This follows CommonLibSSE-NG's own reader (src/REL/IDDB.cpp), the one the DLL uses in the game,
+    so this script and the DLL agree on what a file holds."""
+    offsets = {}
+    previous_id = previous_offset = 0
+    for _ in range(count):
+        kind = reader.value("<B")
+        low, high = kind & 0xF, kind >> 4
+        if low > 7:
+            raise InputError(f"{reader.path}: unknown entry type {kind:#x}")
+        id_ = _step(reader, low, previous_id)
+        if high & 8:
+            offset = _step(reader, high & 7, previous_offset // pointer_size) * pointer_size
+        else:
+            offset = _step(reader, high & 7, previous_offset)
+        offsets[id_] = offset
+        previous_id, previous_offset = id_, offset
+    return offsets
+
+
+def read_bin(path: Path) -> Database:
+    reader = _Reader(path.read_bytes(), path)
+    file_format = reader.value("<i")
+    if file_format in (1, 2):
+        # Header: the game version, the name's length and the name, the pointer size and the
+        # number of entries.
+        version = reader.values("<4i")
+        name_length = reader.value("<i")
+        reader.at += name_length  # skip the name
+        pointer_size, count = reader.values("<2i")
+        offsets = _unpack_v2(reader, count, pointer_size)
+    else:
+        raise InputError(f"{path}: unknown Address Library format {file_format}")
+    return Database(path, ".".join(str(part) for part in version), offsets)
+
+
 # ---------------------------------------------------------------------------------------
 # The check
 
@@ -160,10 +250,12 @@ def report(result: Result) -> str:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("trace", type=Path, help="AddItemMenuSE-addresses.txt from the diagnostic build")
+    parser.add_argument("databases", type=Path, nargs="+", help="Address Library files to check")
     args = parser.parse_args(argv)
 
     try:
         trace = read_trace(args.trace)
+        databases = [read_bin(path) for path in args.databases]
     except (InputError, OSError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
@@ -172,7 +264,12 @@ def main(argv=None) -> int:
     print(f"{args.trace.name}: {len(trace.references)} references ("
           + ", ".join(f"{count} {KINDS[kind]}" for kind, count in counts.items() if count)
           + "), recorded on " + ", ".join(sorted(trace.resolved)))
-    return 0
+    ok = True
+    for database in databases:
+        result = check(trace, database)
+        print(report(result))
+        ok &= result.ok
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":

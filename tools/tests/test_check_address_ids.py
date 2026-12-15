@@ -4,6 +4,7 @@
 import contextlib
 import io
 import shutil
+import struct
 import sys
 import tempfile
 import unittest
@@ -18,6 +19,14 @@ R se=100 ae=200 vr=100 offset=0x1000
 R se=101 ae=201 vr=101 offset=0x1008
 V se=102 ae=202 vr=77777 offset=0x2000
 """
+
+
+def v2_file(version, entries):
+    """A format 2 file from (type byte, id bytes, offset bytes) entries."""
+    data = struct.pack("<i4ii", 2, *version, 4) + b"test" + struct.pack("<2i", 8, len(entries))
+    for kind, id_bytes, offset_bytes in entries:
+        data += bytes([kind]) + id_bytes + offset_bytes
+    return data
 
 
 class CheckAddressIdsTest(unittest.TestCase):
@@ -70,13 +79,37 @@ class CheckAddressIdsTest(unittest.TestCase):
         self.assertEqual((vr.found, vr.fixed, vr.missing), (2, 1, []))
         self.assertTrue(vr.ok)
 
+    # Address Library files
+
+    def write(self, name, data):
+        path = self.tmp / name
+        path.write_bytes(data)
+        return path
+
+    def se_file(self):
+        # 100 -> 0x1000 stored whole; 101 = previous + 1, offset in pointers: 0x1000 / 8 + 1 = 0x201
+        # pointers = 0x1008; 102 = previous + 1 (byte step), offset 0x2000 as a 32-bit value.
+        return self.write("version-1-5-97-0.bin", v2_file((1, 5, 97, 0), [
+            (0x00, struct.pack("<Q", 100), struct.pack("<Q", 0x1000)),
+            (0x91, b"", b""),
+            (0x72, struct.pack("<B", 1), struct.pack("<I", 0x2000)),
+        ]))
+
+    def test_reads_format_2_steps(self):
+        database = cai.read_bin(self.se_file())
+        self.assertEqual((database.version, database.runtime()), ("1.5.97.0", "SE"))
+        self.assertEqual(database.offsets, {100: 0x1000, 101: 0x1008, 102: 0x2000})
+
     # The command line
 
     def test_main_exit_codes(self):
+        se = str(self.se_file())
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-            self.assertEqual(cai.main([str(self.trace_path)]), 0)
+            self.assertEqual(cai.main([str(self.trace_path), se]), 0)
+            self.trace_path.write_text(TRACE + "R se=103 ae=203 vr=103 offset=0x3000\n", encoding="utf-8")
+            self.assertEqual(cai.main([str(self.trace_path), se]), 1)  # 103 isn't in the file
             self.trace_path.write_text("R se=1 ae=2 vr=1 offset=0x10\n", encoding="utf-8")  # no runtime line
-            self.assertEqual(cai.main([str(self.trace_path)]), 2)
+            self.assertEqual(cai.main([str(self.trace_path), se]), 2)
 
 
 if __name__ == "__main__":
