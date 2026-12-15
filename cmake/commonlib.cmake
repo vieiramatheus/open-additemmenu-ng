@@ -61,12 +61,16 @@ set(BUILD_TESTS OFF)
 set(COMMONLIB_ENABLE_IPO OFF)
 set(SKSE_SUPPORT_PATCH_SAFETY OFF)
 
+# The folder the library is added from, in one variable so a build option can swap in a patched
+# copy.
+set(_commonlib_dir "${commonlibsse_SOURCE_DIR}")
+
 # The sources may be shared between build folders (FETCHCONTENT_BASE_DIR); the compiled library
 # goes into this build folder.
-add_subdirectory("${commonlibsse_SOURCE_DIR}" "${CMAKE_BINARY_DIR}/commonlibsse")
+add_subdirectory("${_commonlib_dir}" "${CMAKE_BINARY_DIR}/commonlibsse")
 
 # add_commonlibsse_plugin(), which writes the plugin's SKSE declaration. The library includes it
 # itself only when it links the prebuilt library.
 if(NOT COMMAND add_commonlibsse_plugin)
-	include("${commonlibsse_SOURCE_DIR}/cmake/CommonLibSSE.cmake")
+	include("${_commonlib_dir}/cmake/CommonLibSSE.cmake")
 endif()
