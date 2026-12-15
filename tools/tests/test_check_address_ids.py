@@ -100,6 +100,15 @@ class CheckAddressIdsTest(unittest.TestCase):
         self.assertEqual((database.version, database.runtime()), ("1.5.97.0", "SE"))
         self.assertEqual(database.offsets, {100: 0x1000, 101: 0x1008, 102: 0x2000})
 
+    def test_reads_format_5(self):
+        table = [0] * 203
+        table[200], table[202] = 0x500, 0x700
+        data = struct.pack("<i4I", 5, 1, 7, 104, 0) + b"\0" * 64 + struct.pack("<3i", 8, 0, len(table))
+        data += struct.pack(f"<{len(table)}I", *table)
+        database = cai.read_bin(self.write("versionlib-1-7-104-0.bin", data))
+        self.assertEqual((database.version, database.runtime()), ("1.7.104.0", "AE"))
+        self.assertEqual(database.offsets, {200: 0x500, 202: 0x700})
+
     def test_reads_the_vr_csv(self):
         path = self.tmp / "version-1-4-15-0.csv"
         path.write_text("id,offset\n2,0.0.6.2\n100,0x10A0\n101,10B0\n", encoding="utf-8")

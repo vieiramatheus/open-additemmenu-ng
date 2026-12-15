@@ -22,8 +22,8 @@ Fixed offsets don't go through the Address Library, so they can't be checked fro
 they're counted as "fixed" in the report.
 
 A DATABASE is an Address Library file: version-*.bin (SE, formats 1 and 2), versionlib-*.bin (AE,
-format 2) or a VR Address Library's version-*.csv. Its runtime, and so which of a reference's IDs
-it is checked for, comes from its game version by the library's own rule (REL::Module): minor
+format 2 or 5) or a VR Address Library's version-*.csv. Its runtime, and so which of a reference's
+IDs it is checked for, comes from its game version by the library's own rule (REL::Module): minor
 version 4 is VR, 5 is SE, 6 and later AE.
 
 Exit code 0 when every ID is found, 1 otherwise, 2 when an input can't be read.
@@ -201,6 +201,15 @@ def read_bin(path: Path) -> Database:
         reader.at += name_length  # skip the name
         pointer_size, count = reader.values("<2i")
         offsets = _unpack_v2(reader, count, pointer_size)
+    elif file_format == 5:
+        # 1.7.104's file uses this format. A dense table: the offset of ID n is entry n, and 0
+        # means no such ID. The header, as CommonLibSSE-NG reads it (src/REL/IDDB.cpp): the game
+        # version, a 64-byte name, the pointer size, the data format and the number of entries.
+        version = reader.values("<4I")
+        reader.at += 64  # name
+        _pointer_size, _data_format, count = reader.values("<3i")
+        table = reader.values(f"<{count}I")
+        offsets = {id_: offset for id_, offset in enumerate(table) if offset}
     else:
         raise InputError(f"{path}: unknown Address Library format {file_format}")
     return Database(path, ".".join(str(part) for part in version), offsets)
