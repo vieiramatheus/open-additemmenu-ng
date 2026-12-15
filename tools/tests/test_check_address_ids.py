@@ -1,0 +1,64 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Tests for check_address_ids.py, with small made-up traces and Address Library files."""
+
+import contextlib
+import io
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import check_address_ids as cai  # noqa: E402
+
+TRACE = """runtime 1.5.97.0
+R se=100 ae=200 vr=100 offset=0x1000
+R se=101 ae=201 vr=101 offset=0x1008
+V se=102 ae=202 vr=77777 offset=0x2000
+"""
+
+
+class CheckAddressIdsTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="address-ids-test-"))
+        self.trace_path = self.tmp / "AddItemMenuSE-addresses.txt"
+        self.trace_path.write_text(TRACE, encoding="utf-8")
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    # The trace
+
+    def test_reads_each_reference_once_with_the_offset_per_version(self):
+        second_session = TRACE.replace("1.5.97.0", "1.7.104.0").replace("0x1008", "0x3008")
+        self.trace_path.write_text(TRACE + second_session, encoding="utf-8")
+        trace = cai.read_trace(self.trace_path)
+        self.assertEqual(len(trace.references), 3)
+        reference = cai.Reference("R", 101, 201, 101)
+        self.assertEqual({version: offsets[reference] for version, offsets in trace.resolved.items()},
+                         {"1.5.97.0": 0x1008, "1.7.104.0": 0x3008})
+
+    def test_lookup_gives_the_runtime_s_id_or_none_for_a_fixed_offset(self):
+        runtimes = ("SE", "AE", "VR")
+        self.assertEqual([cai.Reference("R", 100, 200, 100).lookup(r) for r in runtimes], [100, 200, 100])
+        self.assertEqual([cai.Reference("V", 102, 202, 77777).lookup(r) for r in runtimes], [102, 202, None])
+        self.assertEqual([cai.Reference("O", 1, 2, 3).lookup(r) for r in runtimes], [None, None, None])
+
+    def test_a_reference_before_any_runtime_line_is_refused(self):
+        self.trace_path.write_text("R se=1 ae=2 vr=1 offset=0x10\n", encoding="utf-8")
+        with self.assertRaises(cai.InputError):
+            cai.read_trace(self.trace_path)
+
+    # The command line
+
+    def test_main_exit_codes(self):
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(cai.main([str(self.trace_path)]), 0)
+            self.trace_path.write_text("R se=1 ae=2 vr=1 offset=0x10\n", encoding="utf-8")  # no runtime line
+            self.assertEqual(cai.main([str(self.trace_path)]), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
