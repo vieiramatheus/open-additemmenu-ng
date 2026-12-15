@@ -67,6 +67,14 @@ if(NOT EXISTS "${_traced_stamp}")
 		"[[nodiscard]] std::size_t offset() const\n\t\t{\n\t\t\tswitch (Module::GetRuntime()) {"
 		"[[nodiscard]] std::size_t offset() const\n\t\t{\n\t\t\tconst auto o = untraced_offset();\n\t\t\tif (aim_trace_id) aim_trace_id('V', _seID, _aeID, _vrOffset, o);\n\t\t\treturn o;\n\t\t}\n\n\t\t[[nodiscard]] std::size_t untraced_offset() const\n\t\t{\n\t\t\tswitch (Module::GetRuntime()) {")
 
+	# VariantOffset: a fixed offset per runtime, no ID. Its offset() is SKYRIM_REL, which is
+	# constexpr when the library targets a single runtime (REL/Common.h), so the call goes in
+	# address(). A caller that reads offset() directly isn't recorded.
+	_aim_patch(include/REL/Offset.h "${_namespace}" "${_hook}")
+	_aim_patch(include/REL/Offset.h
+		"auto thisOffset = offset();\n\t\t\treturn thisOffset ? base() + thisOffset : 0;\n\t\t}\n\n\t\t[[nodiscard]] SKYRIM_REL std::size_t offset() const noexcept"
+		"auto thisOffset = offset();\n\t\t\tif (aim_trace_id) aim_trace_id('O', _seOffset, _aeOffset, _vrOffset, thisOffset);\n\t\t\treturn thisOffset ? base() + thisOffset : 0;\n\t\t}\n\n\t\t[[nodiscard]] SKYRIM_REL std::size_t offset() const noexcept")
+
 	file(WRITE "${_traced_stamp}" "")
 endif()
 
