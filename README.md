@@ -2,7 +2,7 @@
 
 An open-source replacement for `AddItemMenuSE.dll`, the SKSE plugin of towawot's **AddItemMenu - Ultimate Mod Explorer 1.14**, so that the original mod works again on current Skyrim: Special Edition 1.5.97 and Anniversary Edition 1.6 and 1.7. VR support may follow.
 
-**Status: beta (1.0.0-beta-release).** All 14 functions the mod's scripts call are in place, and one DLL passes the comparison runs on Skyrim SE 1.5.97 and AE 1.6.1170 and 1.7.104. GOG builds and VR should work through the same mechanism, and every game address the DLL uses is in their Address Library files (GOG 1.6.1179, and VR Address Library 0.317.0), but neither has been tested in the game; reports are welcome in the issues.
+**Status: beta (1.0.0-beta-release).** All 14 functions the mod's scripts call are in place, and one DLL passes the comparison runs on Skyrim SE 1.5.97 and AE 1.6.1170 and 1.7.104. The other AE versions (GOG 1.6.1179 included) and VR should work through the same mechanism, and every game address the DLL uses is in their Address Library files (AE 1.6.317 to 1.7.104, and the VR Address Library 0.317.0), but none of them has been tested in the game; reports are welcome in the issues.
 
 **Download:** [Nexus Mods](https://www.nexusmods.com/skyrimspecialedition/mods/199048) or the [GitHub releases](https://github.com/vieiramatheus/open-additemmenu-ng/releases).
 
