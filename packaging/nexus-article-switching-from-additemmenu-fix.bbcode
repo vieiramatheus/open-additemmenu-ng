@@ -1,0 +1,79 @@
+[size=5][b]Switching from the AddItemMenu-Fix repack[/b][/size]
+
+Many players run AddItemMenu on AE through [url=https://github.com/firefantasy/AddItemMenu-Fix]AddItemMenu-Fix[/url], a ready-made package on GitHub. This article explains what that package contains, whether you can replace it with Open AddItemMenu NG in an existing playthrough, and how.
+
+[b]Short answer:[/b] yes, you can switch mid-playthrough. But install the original AddItemMenu 1.14 again: the repack removed two things this DLL needs.
+
+[line]
+[size=4][b]What the repack is[/b][/size]
+AddItemMenu-Fix is not a new DLL. It is towawot's AddItemMenu 1.14 with three changes, made from instructions leeshaw posted on Nexus:
+[list]
+[*]the original AddItemMenuSE.dll is replaced by the DLL from DarkMatterValkyrie's AddItemMenu NG, together with NG's settings file, AddItemMenuSE.toml;[/*]
+[*]the original settings file, SKSE\Plugins\AddItemMenuSE.ini, is removed;[/*]
+[*]the Interface folder, which holds the menu's translation files, is removed.[/*]
+[/list]
+
+Everything else is untouched: AddItemMenuSE.esp and all eight scripts are byte-for-byte identical to the original 1.14 (compared by SHA-256).
+
+[line]
+[size=4][b]Is it safe in an existing save?[/b][/size]
+As far as this mod goes, yes:
+[list]
+[*][b]Your save sees the same plugin and the same scripts.[/b] Only the DLL changes, and this DLL keeps nothing in your save or in SKSE's co-save.[/*]
+[*][b]The item lists get cleaned up.[/b] The lists the menu fills are stored in your save. This DLL empties them every time before it fills them, so whatever the NG DLL left in them is gone the first time you use the menu.[/*]
+[/list]
+
+It is tested on the setup the repack targets: Skyrim 1.6.1170 with SKSE 2.2.8 and Address Library v13. There, an automated test of every function the mod uses matched the original DLL's answers, apart from the deliberate differences listed on the mod page.
+
+As with any change to your mod list, keep a save from before the switch.
+
+[line]
+[size=4][b]What this DLL needs that the repack removed[/b][/size]
+[list]
+[*][b]SKSE\Plugins\AddItemMenuSE.ini[/b], the settings. This DLL reads the original's INI and ignores NG's .toml. Without the INI it runs on built-in defaults, and Skyrim.esm and the DLCs lose their item-type entries (Weapon, Armor and so on).[/*]
+[*][b]Interface\Translations\AddItemMenuSE_*.txt[/b], the menu's labels. Without them, entries such as Weapon or Armor show up as raw [i]$AIM_WEAPON[/i] keys, and some chest names and messages come out blank.[/*]
+[/list]
+
+[line]
+[size=4][b]How to switch[/b][/size]
+[list]
+[*]1. Make a save and quit the game.[/*]
+[*]2. In your mod manager, disable the repack ("AddItemMenuSE Fixed", or whatever you named it).[/*]
+[*]3. Install the original [url=https://www.nexusmods.com/skyrimspecialedition/mods/17563]AddItemMenu 1.14[/url] in full, with its Interface folder and INI.[/*]
+[*]4. Install Open AddItemMenu NG and let it overwrite AddItemMenu, as the Installation section of the mod page explains: in Vortex, set it to load after AddItemMenu; in Mod Organizer 2, place it below AddItemMenu.[/*]
+[*]5. Check that [b]AddItemMenuSE.esp is still enabled[/b] in your plugin list. Disabling the repack may have turned it off, and loading your save without it would remove AddItemMenu's data from that save.[/*]
+[*]6. Start the game, load your save, and check the logs (next section).[/*]
+[/list]
+
+[b]Installed the repack by hand[/b], by copying its files into Data? Then copy the original 1.14's Interface folder and SKSE\Plugins\AddItemMenuSE.ini back, put this mod's AddItemMenuSE.dll over the one in SKSE\Plugins, and delete AddItemMenuSE.toml, which nothing reads any more.
+
+[line]
+[size=4][b]Checking that it worked[/b][/size]
+Once the game reaches the main menu, open [i]Documents\My Games\Skyrim Special Edition\SKSE[/i]:
+[list]
+[*][b]skse64.log[/b] should show [i]AddItemMenuSE 01000000[/i], followed by "loaded correctly".[/*]
+[*][b]AddItemMenuSE.log[/b] should say [i]Settings read from Data/SKSE/Plugins/AddItemMenuSE.ini[/i] and [i]Translations (ENGLISH): ... keys read[/i] (with your game's language). If it says [i]using the default settings[/i] or [i]the menu shows untranslated labels[/i] instead, the original's files are still missing.[/*]
+[/list]
+
+[line]
+[size=4][b]Moving your settings over[/b][/size]
+The repack's .toml lists Skyrim.esm, the three DLCs and Beyond Skyrim's BSAssets.esm and BSHeartlands.esm for item-type entries; the original INI lists Skyrim.esm and the DLCs. If you play Beyond Skyrim: Bruma and want item-type entries for it, add [i]BSAssets.esm=1[/i] and [i]BSHeartlands.esm=1[/i] under [ItemTypeMenuPlugins] in AddItemMenuSE.ini.
+
+If you changed anything else in the .toml, make the same change in the INI. The names are close:
+[list]
+[*][b]CategoryModePlugins[/b] becomes the [ItemTypeMenuPlugins] section, one line per plugin, such as [i]Skyrim.esm=1[/i].[/*]
+[*][b]ExcludedPlugins[/b] becomes the [ExclusionPlugins] section, the same way.[/*]
+[*][b]ForceCategoryMode = true[/b]: the closest match is [i]AllPluginUseItemTypeMenu=1[/i] under [GeneralSettings].[/*]
+[*][b]PlaceSearchAtTop[/b] becomes [i]SearchItemOnTop[/i] under [GeneralSettings].[/*]
+[*][b][Hotkeys][/b]: NameSearchKey, QuantityChangeKey, SortOrderKey and ClipboardKey keep their names. ListMenu has no counterpart in the original INI.[/*]
+[*][b][Quantities][/b] becomes [QuantitySettings]. FoodPotion is called Potion there, and IngotOre is Ingot.[/*]
+[/list]
+
+[line]
+[size=4][b]And the ESL patch?[/b][/size]
+There is no separate "NG" or "fixed" plugin: the repack ships the original 1.14 AddItemMenuSE.esp unchanged. So an ESL patch made for AddItemMenu 1.14 applies to the repack and to this mod alike, and this DLL doesn't depend on the plugin's form IDs.
+
+It hasn't been tested with an ESL patch, though, and whether ESL-flagging a plugin is safe in an existing save is a question for that patch. Change one thing at a time: switch the DLL first, play a little, and only then change the plugin.
+
+[line]
+Thanks to leeshaw, KingVario and firefantasy, whose fix kept AddItemMenu running on AE until now.

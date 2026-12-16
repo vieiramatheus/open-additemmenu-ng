@@ -32,7 +32,9 @@ import zipfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-ARCHIVE_STEM = "OpenAddItemMenuNG"
+# The mod's name with its words kept apart, so that a file search for "AddItemMenu" finds the
+# downloaded archive. Releases up to 1.0.0-beta-release were named OpenAddItemMenuNG-<release>.
+ARCHIVE_STEM = "Open-AddItemMenu-NG"
 SEVEN_ZIP = (Path(r"C:\Program Files\7-Zip\7z.exe"), Path(r"C:\Program Files (x86)\7-Zip\7z.exe"))
 
 
