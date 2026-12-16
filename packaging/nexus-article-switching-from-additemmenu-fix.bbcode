@@ -12,6 +12,7 @@ AddItemMenu-Fix is not a new DLL. It is towawot's AddItemMenu 1.14 with three ch
 [*]the original settings file, SKSE\Plugins\AddItemMenuSE.ini, is removed;[/*]
 [*]the Interface folder, which holds the menu's translation files, is removed.[/*]
 [/list]
+
 Everything else is untouched: AddItemMenuSE.esp and all eight scripts are byte-for-byte identical to the original 1.14 (compared by SHA-256).
 
 [line]
@@ -21,6 +22,7 @@ As far as this mod goes, yes:
 [*][b]Your save sees the same plugin and the same scripts.[/b] Only the DLL changes, and this DLL keeps nothing in your save or in SKSE's co-save.[/*]
 [*][b]The item lists get cleaned up.[/b] The lists the menu fills are stored in your save. This DLL empties them every time before it fills them, so whatever the NG DLL left in them is gone the first time you use the menu.[/*]
 [/list]
+
 It is tested on the setup the repack targets: Skyrim 1.6.1170 with SKSE 2.2.8 and Address Library v13. There, an automated test of every function the mod uses matched the original DLL's answers, apart from the deliberate differences listed on the mod page.
 
 As with any change to your mod list, keep a save from before the switch.
@@ -34,14 +36,15 @@ As with any change to your mod list, keep a save from before the switch.
 
 [line]
 [size=4][b]How to switch[/b][/size]
-[list=1]
-[*]Make a save and quit the game.[/*]
-[*]In your mod manager, disable the repack ("AddItemMenuSE Fixed", or whatever you named it).[/*]
-[*]Install the original [url=https://www.nexusmods.com/skyrimspecialedition/mods/17563]AddItemMenu 1.14[/url] in full, with its Interface folder and INI.[/*]
-[*]Install Open AddItemMenu NG and let it overwrite AddItemMenu, as the Installation section of the mod page explains: in Vortex, set it to load after AddItemMenu; in Mod Organizer 2, place it below AddItemMenu.[/*]
-[*]Check that [b]AddItemMenuSE.esp is still enabled[/b] in your plugin list. Disabling the repack may have turned it off, and loading your save without it would remove AddItemMenu's data from that save.[/*]
-[*]Start the game, load your save, and check the logs (next section).[/*]
+[list]
+[*]1. Make a save and quit the game.[/*]
+[*]2. In your mod manager, disable the repack ("AddItemMenuSE Fixed", or whatever you named it).[/*]
+[*]3. Install the original [url=https://www.nexusmods.com/skyrimspecialedition/mods/17563]AddItemMenu 1.14[/url] in full, with its Interface folder and INI.[/*]
+[*]4. Install Open AddItemMenu NG and let it overwrite AddItemMenu, as the Installation section of the mod page explains: in Vortex, set it to load after AddItemMenu; in Mod Organizer 2, place it below AddItemMenu.[/*]
+[*]5. Check that [b]AddItemMenuSE.esp is still enabled[/b] in your plugin list. Disabling the repack may have turned it off, and loading your save without it would remove AddItemMenu's data from that save.[/*]
+[*]6. Start the game, load your save, and check the logs (next section).[/*]
 [/list]
+
 [b]Installed the repack by hand[/b], by copying its files into Data? Then copy the original 1.14's Interface folder and SKSE\Plugins\AddItemMenuSE.ini back, put this mod's AddItemMenuSE.dll over the one in SKSE\Plugins, and delete AddItemMenuSE.toml, which nothing reads any more.
 
 [line]
