@@ -39,12 +39,15 @@ the existing file.
 
 GAME VERSIONS
 Tested in game:           1.5.97, 1.6.1170 and 1.7.104 (Steam).
-Should work, untested:    GOG 1.6.1179, and other AE versions the Address Library
-                          covers.
+Should work, untested:    GOG 1.6.1179, and the other AE versions from 1.6.317
+                          to 1.7.104 (1.6.640 included).
 Experimental, untested:   VR 1.4.15. AddItemMenu's menus come from UIExtensions,
                           whose behavior in VR is unknown. Typing in its text
                           box needs VR Keyboard (see REQUIREMENTS).
-Reports for the untested versions are very welcome (see below).
+Every game address this DLL uses is in the Address Library of each of these
+versions (for VR, the VR Address Library 0.317.0). This was checked without
+running the game: it rules out missing addresses, not every problem. Reports
+for the untested versions are very welcome (see below).
 
 
 DIFFERENCES FROM THE ORIGINAL DLL
